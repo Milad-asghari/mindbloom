@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// A local, anonymous wellness profile (no auth required)
+model Profile {
+  id        String   @id
+  name      String?
+  persona   String   @default("adult") // adult | kid
+  goals     String   @default("[]") // JSON string array
+  summary   String? // AI-maintained memory summary about the user
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages Message[]
+  facts    Fact[]
+  moods    MoodEntry[]
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  profileId String
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  role      String // user | assistant
+  content   String
+  mode      String   @default("adult") // adult | kid
+  createdAt DateTime @default(now())
+
+  @@index([profileId, createdAt])
+}
+
+// Small stable facts the companion learns about the user
+model Fact {
+  id        String   @id @default(cuid())
+  profileId String
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([profileId])
+}
+
+model MoodEntry {
+  id        String   @id @default(cuid())
+  profileId String
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  score     Int // 1..5
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([profileId, createdAt])
+}
+
+model Tip {
+  id       String  @id @default(cuid())
+  slug     String  @unique
+  title    String
+  category String // anxiety | mood | speaking | stress | sleep | confidence | feelings | brave | calm
+  audience String  @default("adult") // adult | kid
+  emoji    String
+  summary  String
+  steps    String // JSON string array
+  minutes  Int
+  featured Boolean @default(false)
+}
+
+model Podcast {
+  id          String @id @default(cuid())
+  slug        String @unique
+  title       String
+  description String
+  category    String // calm | anxiety | confidence | sleep | kids
+  audience    String @default("adult") // adult | kid
+  audioUrl    String
+  coverUrl    String
+  duration    Int // approximate seconds
+}
